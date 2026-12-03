@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rekuperatora priekšsildīšana</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE: точный инженерный инструмент для монтажника и клиента, без украшений
+   IDEA: щит управления вентустановкой — морозная сторона и тёплый ТЭН
+   PICTURE: крупный итог кВт·ч рядом с вводом и столбики месяцев/дней, оранжевые как спираль нагревателя
+   COLOUR and TYPE: глубокий морозно-синий + белый + оранжевый ТЭН; Inter Tight / Inter
+   LAYOUT: синяя полоса: ввод слева, итог и график справа; ниже годы и сравнение городов */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b141c);--ink:light-dark(#0f1d28,#e6eef4);--mut:light-dark(#5b6b78,#93a4b2);
+--band:light-dark(#0c3d5e,#0a2a40);--bandink:#eaf4fb;--bandmut:#a9c6da;--heat:#f26a1b;--heat2:light-dark(#fbd3b9,#5a2a10);--line:light-dark(#e2e8ed,#1f2e3a);--card:light-dark(#f6f8fa,#111e29);--cold:light-dark(#2c7fb8,#5fb0e6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Inter Tight",Inter,sans-serif}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--band);color:var(--bandink)}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 6px;text-wrap:balance;font-weight:700}
+.lead{color:var(--bandmut);margin:0 0 26px;max-width:68ch}
+.grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(20px,3vw,44px)}
+label{display:block;font-size:14px;color:var(--bandmut);margin:0 0 6px}
+.f{margin-bottom:18px}
+input,select{font:16px Inter,sans-serif;width:100%;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid #3d6f92;background:#0a3150;color:var(--bandink)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--heat);outline-offset:2px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.flow{display:flex;align-items:center;gap:10px}.flow input[type=number]{width:120px;flex:none}.flow span{color:var(--bandmut);font-size:14px}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--heat)}
+.tabs{display:flex;border:1px solid #3d6f92;border-radius:10px;overflow:hidden}
+.tabs button{flex:1;min-height:44px;border:0;background:transparent;color:var(--bandink);font:600 15px Inter,sans-serif;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--heat);color:#fff}
+.res{background:light-dark(#fff,#0f1c27);color:var(--ink);border-radius:14px;padding:clamp(18px,2.4vw,28px);box-shadow:0 18px 40px -20px rgba(0,0,0,.5)}
+.rhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;align-items:baseline}
+.per{font-weight:600;font-size:17px}
+.big{font-size:clamp(44px,7vw,76px);font-weight:700;line-height:1;color:var(--heat);margin:10px 0 4px;white-space:nowrap}
+.big small{font-size:.4em;color:var(--mut);font-weight:500;margin-left:6px}
+.kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 18px}
+.kp div{background:var(--card);border-radius:10px;padding:10px 12px}
+.kp b{display:block;font:600 20px "Inter Tight",sans-serif;white-space:nowrap}.kp span{font-size:13px;color:var(--mut)}
+.chd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 6px;flex-wrap:wrap}
+.chd .ttl{font-size:14px;color:var(--mut)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{min-height:36px;padding:0 14px;border:0;background:transparent;color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.svgc{position:relative;height:250px}.svgc svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.svgc .bar{cursor:pointer}.svgc .bar:hover{filter:brightness(1.12)}
+.svgc text{font:12px Inter,sans-serif;fill:var(--mut)}
+.bars{display:flex;align-items:flex-end;gap:3px;height:210px;border-bottom:1px solid var(--line);padding-top:18px}
+.bars .c{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative;cursor:pointer}
+.bars .b{background:var(--heat);border-radius:3px 3px 0 0;min-height:1px;transition:height .35s}
+.bars .c.sel .b{background:var(--cold)}.bars .c:hover .b{filter:brightness(1.12)}
+.bars .v{font-size:12px;color:var(--mut);text-align:center;white-space:nowrap;margin-bottom:3px}
+.xl{display:flex;gap:3px;font-size:13px;color:var(--mut)}.xl span{flex:1;text-align:center;white-space:nowrap;overflow:visible;width:0}
+.note{font-size:13px;color:var(--mut);margin:10px 0 0}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.1;margin:0 0 6px}
+.sub{color:var(--mut);margin:0 0 18px;max-width:75ch}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--mut);font-size:13px}th:first-child,td:first-child{text-align:left}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}tr.on td{font-weight:600;color:var(--heat)}
+.scroll{overflow-x:auto}
+.sw{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--bandink);font-weight:600;cursor:pointer;font-size:15px;margin:0}
+.sw input{width:22px;min-height:22px;height:22px;accent-color:var(--heat);flex:none}
+fieldset{border:1px solid #3d6f92;border-radius:10px;padding:14px 14px 0;margin:0 0 18px}
+.hint{font-size:13px;color:var(--bandmut);margin:-10px 0 14px}
+.cmp{margin:0 0 18px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.cmp table{font-size:14px}.cmp th,.cmp td{padding:8px 10px}.cmp th{background:var(--card)}
+.cmp tbody tr{cursor:default}.cmp tbody tr:hover{background:none}.cmp tr.tot td{font-weight:700;font-size:15px}
+.cmp td:first-child{white-space:normal}
+@media(max-width:520px){.cmp th,.cmp td{white-space:normal;padding:7px 6px;font-size:13px}}
+.verd{padding:12px 14px;font:600 17px "Inter Tight",sans-serif;background:var(--card)}.verd b{color:var(--heat)}
+.meth{background:var(--card)}.meth p{max-width:80ch;margin:0 0 10px}code{background:light-dark(#e9eef2,#1a2a37);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.yl .b{background:var(--heat2)}.yl .c.sel .b{background:var(--heat)}
+@media(max-width:860px){.grid,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}.bars .v{display:none}.bars{height:170px}}
+@media(prefers-reduced-motion:reduce){.bars .b{transition:none}}
+</style>
+</head>
+<body>
+<section class="band hero"><div class="wrap">
+<h1>Cik elektrības patērēs rekuperatora priekšsildītājs</h1>
+<p class="lead">Elektriskais priekšsildītājs uzsilda āra gaisu līdz −5 °C, lai rekuperators neapsalst. Aprēķins balstīts uz faktiskajām stundas temperatūrām 2016.–2025. gadā 12 Latvijas pilsētās.</p>
+<div class="grid">
+<form id="frm" autocomplete="off">
+<div class="f"><label for="v">Pieplūdes gaisa daudzums</label>
+<div class="flow"><input id="v" type="number" min="10" max="10000" step="10" value="300" inputmode="numeric"><span>m³/h</span></div>
+<input id="vr" type="range" min="50" max="2000" step="10" value="300" aria-label="Gaisa daudzums, slīdnis"></div>
+<div class="f"><label for="city">Pilsēta</label><select id="city"></select></div>
+<div class="f"><label>Periods</label><div class="tabs" role="group" aria-label="Periods">
+<button type="button" data-m="day">Diena</button><button type="button" data-m="month">Mēnesis</button><button type="button" data-m="year">Gads</button></div></div>
+<div class="f" id="fDay"><label for="date">Datums</label><input id="date" type="date" min="2016-01-01" max="2025-12-31" value="2024-01-08"></div>
+<div class="row f" id="fYM"><div id="fM"><label for="mon">Mēnesis</label><select id="mon"></select></div><div><label for="yr">Gads</label><select id="yr"></select></div></div>
+<div class="row f"><div><label for="pr">Cena, €/kWh</label><input id="pr" type="number" min="0" step="0.01" value="0.20" inputmode="decimal"></div><div><label for="tt">Sildīt līdz</label><input id="tt" value="−5 °C" disabled></div></div>
+<div class="f"><label class="sw"><input type="checkbox" id="cmp"> Salīdzināt ar rotācijas rekuperatoru</label></div>
+<fieldset id="cf" hidden>
+<div class="row f"><div><label for="ep">Plākšņu efekt., %</label><input id="ep" type="number" min="10" max="99" step="1" value="85" inputmode="numeric"></div><div><label for="er">Rotora efekt., %</label><input id="er" type="number" min="10" max="99" step="1" value="80" inputmode="numeric"></div></div>
+<div class="row f"><div><label for="mw">Rotora motors, W</label><input id="mw" type="number" min="0" step="1" value="15" inputmode="numeric"></div><div><label for="ti">t mājā, °C</label><input id="ti" type="number" min="10" max="30" step="1" value="21" inputmode="numeric"></div></div>
+<div class="row f"><div><label for="cop">Apkures COP</label><input id="cop" type="number" min="0.5" max="8" step="0.1" value="3" inputmode="decimal"></div><div><label for="rm">Rotors griežas</label><select id="rm"><option value="year">visu gadu</option><option value="fc">visu gadu + free cooling</option><option value="heat">tikai apkures sezonā</option></select></div></div>
+<p class="hint">Free cooling — rotors stāv naktī (22:00–07:00), kad āra t ir no 15 līdz 18 °C. COP 1 — elektriskā apkure, 3–4 — siltumsūknis. Apkures sezona — dienas, kad diennakts vidējā t ir zem 12 °C.</p>
+</fieldset>
+</form>
+<div class="res" aria-live="polite">
+<div class="rhead"><span class="per" id="per"></span><span class="note" id="cityN" style="margin:0"></span></div>
+<div class="big" id="kwh"></div>
+<div class="kp">
+<div><b id="eur"></b><span>izmaksas</span></div>
+<div><b id="hrs"></b><span>darba stundas</span></div>
+<div><b id="pk"></b><span>maksimālā jauda</span></div>
+<div><b id="tmn"></b><span id="tlab">min. temperatūra</span></div>
+</div>
+<div id="cmpBox" hidden></div>
+<div class="chd"><span class="ttl" id="chT"></span><div class="seg" role="group" aria-label="Grafiks"><button type="button" data-c="kwh">kWh</button><button type="button" data-c="t">Temperatūra</button></div></div>
+<div id="chart" class="svgc"></div>
+<p class="note" id="cnote"></p>
+</div>
+</div></div></section>
+
+<section class="band"><div class="wrap two">
+<div><h2 id="yh">Patēriņš pa gadiem</h2><p class="sub" id="ys"></p><div id="ychart" class="svgc"></div></div>
+<div><h2>Pilsētu salīdzinājums</h2><p class="sub" id="cs"></p>
+<div class="scroll"><table><thead><tr><th>Pilsēta</th><th>Vid. kWh/gadā</th><th>Maks. gads</th><th>Stundas/gadā</th><th>Maks., kW</th></tr></thead><tbody id="tb"></tbody></table></div>
+<p class="note">Noklikšķiniet uz pilsētas, lai to izvēlētos.</p></div>
+</div></section>
+
+<section class="band meth"><div class="wrap">
+<h2>Kā tiek aprēķināts</h2>
+<p>Katrā stundā, kad āra temperatūra ir zem −5 °C, priekšsildītājs to paaugstina līdz −5 °C. Enerģija stundā: <code>E = L × ρ(t) × c × (−5 − t) / 3600</code> kWh, kur L — gaisa daudzums m³/h, ρ(t) — gaisa blīvums pie āra temperatūras (≈1,32 kg/m³ pie −5 °C, ≈1,41 pie −25 °C), c = 1,005 kJ/(kg·K). Elektriskā sildītāja lietderība pieņemta 100 %. Pie −5 °C un augstāk priekšsildītājs nedarbojas.</p>
+<p>Maksimālā jauda tiek rēķināta pēc dienas zemākās stundas temperatūras. Sildītāja izvēlei skatiet 10 gadu maksimumu tabulā un pievienojiet 10–20 % rezervi.</p>
+<p><b>Salīdzinājums ar rotācijas rekuperatoru.</b> Rotācijas rekuperatoram priekšsildīšana nav vajadzīga, bet tā motors patērē norādīto jaudu (pēc noklusējuma 15 W) — visu gadu vai tikai apkures sezonā. Abām iekārtām tiek aprēķināts siltums, kas apkures sistēmai jāpievada, lai uzsildītu pieplūdes gaisu: <code>Q = L × ρ × c × (1 − efektivitāte) × (t mājā − t ieejā)</code> pēc diennakts vidējās temperatūras dienās, kad tā ir zem 12 °C. Plākšņu rekuperatorā ieplūst jau līdz −5 °C uzsildīts gaiss. Siltums tiek pārrēķināts elektrībā, izmantojot apkures COP. Ventilatori abām iekārtām ir vienādi un salīdzinājumā netiek ņemti vērā. Rotora mitruma atgūšana netiek ņemta vērā.</p>
+<p><b>Free cooling.</b> Ja izvēlēts režīms „visu gadu + free cooling”, rotācijas rekuperatora rotors apstājas nakts stundās (22:00–07:00), kad āra temperatūra ir no 15 līdz 18 °C (pēc faktiskajām stundas temperatūrām). Šīs stundas tiek atņemtas no rotora motora darba laika, tāpēc samazinās tikai rotora motora patēriņš.</p>
+<p>Dati: gaisa temperatūra 2 m augstumā katru stundu, Open-Meteo vēsturisko laikapstākļu arhīvs (archive-api.open-meteo.com, „best match”: ECMWF IFS ~9 km no 2017. g., ERA5 ~25 km un ERA5-Land ~11 km; avots — ECMWF / Copernicus Climate Change Service), pilsētas centra koordinātas, laika josla Europe/Riga, 01.01.2016.–31.12.2025. Faktiskā temperatūra pie konkrētas mājas var atšķirties par 1–2 °C (ieplakas, mežs, pilsēta).</p>
+</div></section>
+
+<script src="data.js"></script>
+<script src="daily.js"></script>
+<script src="cool.js"></script>
+<script>
+{
+const NAMES={riga:'Rīga',daugavpils:'Daugavpils',liepaja:'Liepāja',ventspils:'Ventspils',jelgava:'Jelgava',valmiera:'Valmiera',rezekne:'Rēzekne',jekabpils:'Jēkabpils',kuldiga:'Kuldīga',gulbene:'Gulbene',aluksne:'Alūksne',madona:'Madona'};
+const MON=['Janvāris','Februāris','Marts','Aprīlis','Maijs','Jūnijs','Jūlijs','Augusts','Septembris','Oktobris','Novembris','Decembris'];
+const MS=['janv.','febr.','marts','apr.','maijs','jūn.','jūl.','aug.','sept.','okt.','nov.','dec.'];
+const Y0=2016,Y1=2025,NY=Y1-Y0+1,DAY0=Date.UTC(Y0,0,1);
+const CP=1.005,rho=t=>101325/(287.05*(t+273.15));
+/* разбор данных: для каждого города Map(индекс дня -> {w,h,tmin}) */
+const D={};
+for(const line of (window.PH_RAW||'').split('\n')){
+ const [k,m,c]=line.split('|');if(!c)continue;
+ const days=new Map();let d=0;
+ for(const e of c.split(';')){const p=e.split(',');d+=parseInt(p[0],36);days.set(d,{w:parseInt(p[1],36)/10,h:parseInt(p[2],36),t:-parseInt(p[3],10)});}
+ D[k]={days,mt:m.split(',').map(x=>+x/10)};
+}
+{const A=window.PH_DAILY_A||'';for(const line of (window.PH_DAILY||'').split('\n')){const [k,s2]=line.split('|');if(D[k]&&s2){const a=new Int8Array(s2.length);for(let i=0;i<s2.length;i++)a[i]=A.indexOf(s2[i])-40;D[k].td=a;}}}
+for(const line of (window.PH_COOL||'').split('\n')){const [k,t,s2]=line.split('|');if(!D[k]||!s2)continue;const a=[];const re=/\(([0-9a-z]+)\)|([1-9])/g;let m;while(m=re.exec(s2)){if(m[1]){for(let i=parseInt(m[1],36);i>0;i--)a.push(0)}else a.push(+m[2])}D[k].fc=Uint8Array.from(a);D[k].fct=+t;}
+const HK=['riga','daugavpils','liepaja','ventspils','jelgava','valmiera','rezekne','jekabpils','kuldiga','gulbene','aluksne','madona'],HN=87672;let HR=null,HRerr=false;
+fetch('hourly.txt').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{const bs=atob(t.trim());const u=new Uint8Array(bs.length);for(let i=0;i<bs.length;i++)u[i]=bs.charCodeAt(i);HR=u;render()}).catch(()=>{HRerr=true;render()});
+const hT=(k,i,h)=>HR[HK.indexOf(k)*HN+i*24+h]/2-50;
+const keys=Object.keys(NAMES).filter(k=>D[k]);
+const $=id=>document.getElementById(id);
+const S={ch:'kwh',v:300,city:'riga',mode:'year',date:'2024-01-08',mon:0,yr:'avg',pr:0.2,cmp:false,ep:85,er:80,mw:15,ti:21,cop:3,rm:'year'};
+try{Object.assign(S,JSON.parse(localStorage.getItem('preheat')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('preheat',JSON.stringify(S))}catch(e){}};
+const idx=(y,m,d)=>Math.round((Date.UTC(y,m,d)-DAY0)/864e5);
+const dim=(y,m)=>new Date(Date.UTC(y,m+1,0)).getUTCDate();
+const kwh=w=>S.v*CP*w/3600;
+const peak=t=>t<-5?S.v/3600*rho(t)*CP*(-5-t):0;
+/* сумма за диапазон дней */
+function agg(k,a,b){let w=0,h=0,t=99,days=0;const m=D[k].days;for(let i=a;i<=b;i++){const x=m.get(i);if(x){w+=x.w;h+=x.h;days++;if(x.t<t)t=x.t;}}return{w,h,t,days};}
+const TLIM=12;
+function cmpAgg(k,a,b){const td=D[k].td,m=D[k].days,fc=D[k].fc,tc=D[k].fct||16.4;let pe=0,me=0,pl=0,rl=0,fh=0,fm=0;if(!td)return null;
+ for(let i=a;i<=b;i++){const t=td[i];const x=m.get(i);const heat=t<TLIM;
+  if(x)pe+=x.w;
+  const run=S.rm!=='heat'||heat;if(run)me+=S.mw*24/1000;
+  if(S.rm==='fc'&&fc&&fc[i]&&run){const n=fc[i];fh+=n;fm+=S.mw*n/1000;}
+  if(heat){const tin=t+(x?x.w/1.33/24:0);const f=S.v*rho(t)*CP/3600*24;pl+=f*(1-S.ep/100)*Math.max(0,S.ti-tin);rl+=f*(1-S.er/100)*Math.max(0,S.ti-t);}}
+ return{pe:kwh(pe),me,pl,rl,fh,fm};}
+function cmpRange(k,ranges){const r={pe:0,me:0,pl:0,rl:0,fh:0,fm:0};for(const [a,b] of ranges){const c=cmpAgg(k,a,b);if(!c)return null;for(const q in r)r[q]+=c[q];}const n=ranges.length;for(const q in r)r[q]/=n;return r;}
+function yearAgg(k,y){return agg(k,idx(y,0,1),idx(y,11,31));}
+function monthAgg(k,y,m){return agg(k,idx(y,m,1),idx(y,m,dim(y,m)));}
+const fmt=(x,d=0)=>x.toLocaleString('lv-LV',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fk=x=>{const v=Math.abs(x);return (x<0?'−':'')+(v<10?fmt(v,2):v<100?fmt(v,1):fmt(v,0))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function chart(el,items,o={}){
+ const W=el.clientWidth||600,H=el.clientHeight||250,T=o.t,vals=items.map(i=>T?i.t:i.val).map(v=>v==null||isNaN(v)?0:v);
+ let lo=Math.min(0,...vals),hi=Math.max(0,...vals);if(T){lo=Math.min(lo,-6);}if(hi-lo<1e-9)hi=lo+1;
+ const raw=(hi-lo)/5,mag=10**Math.floor(Math.log10(raw)),st=[1,2,2.5,5,10].map(x=>x*mag).find(x=>x>=raw);lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;
+ const L=W<520?44:56,R=6,Tp=16,B=24,pw=W-L-R,ph=H-Tp-B,y=v=>Tp+(hi-v)/(hi-lo)*ph,n=items.length,bw=pw/n,g=Math.min(4,bw*.2);
+ const step=n>20?(W<520?(n>24?7:4):(n>24?5:2)):1;let out='';
+ for(let v=lo;v<=hi+st/2;v+=st){const yy=y(v);out+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--line)" ${Math.abs(v)<1e-9?'stroke-width="1.5" stroke="var(--mut)"':''}/><text x="${L-6}" y="${yy+4}" text-anchor="end">${esc(fmt(v,st<1?1:0))}</text>`;}
+ if(T&&-5>=lo){const yy=y(-5);out+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--heat)" stroke-dasharray="5 4"/><text x="${W-R}" y="${yy-5}" text-anchor="end" style="fill:var(--heat)">−5 °C</text>`;}
+ out+=`<text transform="translate(12 ${Tp+ph/2}) rotate(-90)" text-anchor="middle" style="font-weight:600">${esc(o.ylab||'')}</text>`;
+ items.forEach((it,i)=>{const v=vals[i],x=L+i*bw+g/2,y0=y(0),y1=y(v),top=Math.min(y0,y1),hgt=Math.max(Math.abs(y1-y0),v?1:0);
+  const col=T?(v<-5?'var(--cold)':v<0?'light-dark(#8cc3e6,#3d7fae)':'light-dark(#f3a77a,#b5602b)'):'var(--heat)';
+  out+=`<rect class="bar" data-i="${i}" x="${x}" y="${top}" width="${Math.max(1,bw-g)}" height="${hgt}" rx="2" fill="${col}" ${it.sel?'stroke="var(--ink)" stroke-width="2"':''}><title>${esc(it.tip)}</title></rect>`;
+  if(n<=13&&v&&W>=520)out+=`<text x="${x+(bw-g)/2}" y="${v>=0?top-4:top+hgt+13}" text-anchor="middle">${esc(T?fmt(v,1):fk(v))}</text>`;
+  if(i%step===0||it.sel)out+=`<text x="${x+(bw-g)/2}" y="${H-6}" text-anchor="middle" ${it.sel?'style="fill:var(--ink);font-weight:600"':''}>${esc(it.lab)}</text>`;});
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.ylab||'')}">${out}</svg>`;
+ el.querySelectorAll('.bar').forEach(b=>b.addEventListener('click',()=>{const it=items[+b.dataset.i];it.go&&it.go()}));
+}
+function bars(el,items,cls=''){
+ const mx=Math.max(...items.map(i=>i.val),0.0001);const n=items.length;const step=n>20?(innerWidth<520?7:5):1;
+ el.innerHTML=`<div class="bars ${cls}">${items.map((it,i)=>`<div class="c${it.sel?' sel':''}" data-i="${i}" title="${esc(it.tip)}"><div class="v">${n<=13&&it.val>0?esc(fk(it.val)):''}</div><div class="b" style="height:${(it.val/mx*100).toFixed(2)}%"></div></div>`).join('')}</div><div class="xl">${items.map((it,i)=>`<span>${i%step===0||it.sel?esc(it.lab):''}</span>`).join('')}</div>`;
+ el.querySelectorAll('.c').forEach(c=>c.addEventListener('click',()=>items[+c.dataset.i].go&&items[+c.dataset.i].go()));
+}
+/* формы */
+$('city').innerHTML=keys.map(k=>`<option value="${k}">${NAMES[k]}</option>`).join('');
+$('mon').innerHTML=MON.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
+let yo='<option value="avg">Vidēji 2016–2025</option>';for(let y=Y1;y>=Y0;y--)yo+=`<option value="${y}">${y}</option>`;$('yr').innerHTML=yo;
+function sync(){
+ $('v').value=S.v;$('vr').value=Math.min(2000,Math.max(50,S.v));$('city').value=S.city;$('date').value=S.date;$('mon').value=S.mon;$('yr').value=S.yr;$('pr').value=S.pr;
+ $('cmp').checked=S.cmp;$('cf').hidden=!S.cmp;for(const f of ['ep','er','mw','ti','cop','rm'])$(f).value=S[f];
+ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));
+ $('fDay').hidden=S.mode!=='day';$('fYM').hidden=S.mode==='day';$('fM').hidden=S.mode!=='month';
+}
+function render(){
+ sync();save();const k=S.city,cn=NAMES[k];$('cityN').textContent=cn+' · '+fmt(S.v)+' m³/h';
+ let tot,hrs,tmin,per,items=[],note='',tl='min. temperatūra',tval;
+ if(S.mode==='day'){
+  const [y,m,d]=S.date.split('-').map(Number);const i=idx(y,m-1,d);const x=D[k].days.get(i);
+  tot=x?x.w:0;hrs=x?x.h:0;tmin=x?x.t:null;per=`${d}. ${MS[m-1]} ${y}.`;
+  if(HR){for(let h=0;h<24;h++){const t=hT(k,i,h);const e=t<-5?S.v/3600*rho(t)*CP*(-5-t):0;items.push({val:e,t,lab:String(h).padStart(2,'0'),sel:false,tip:`${String(h).padStart(2,'0')}:00 — ${fmt(t,1)} °C, ${fk(e)} kWh`});}}
+  note=(x?`Priekšsildītājs darbojās ${hrs} h no 24.`:'Šajā dienā temperatūra nenoslīdēja zem −5 °C — priekšsildīšana nav vajadzīga.')+(HR?' Grafiks — pa stundām (00–23).':HRerr?' Stundu dati nav pieejami.':' Ielādē stundu datus…');
+  tval=tmin==null?'> −5 °C':fmt(tmin)+' °C';
+ }else if(S.mode==='month'){
+  const m=+S.mon;
+  if(S.yr==='avg'){let w=0,h=0,t=99;const per2=[];for(let y=Y0;y<=Y1;y++){const a=monthAgg(k,y,m);w+=a.w;h+=a.h;if(a.days&&a.t<t)t=a.t;per2.push(a);}
+   tot=w/NY;hrs=h/NY;tmin=t<99?t:null;per=MON[m]+', vidēji 10 gados';
+   items=per2.map((a,i)=>({val:kwh(a.w),t:D[k].mt[i*12+m],lab:String(Y0+i).slice(2),sel:false,tip:`${MON[m]} ${Y0+i}: ${fk(kwh(a.w))} kWh, vid. ${fmt(D[k].mt[i*12+m],1)} °C`,go:()=>{S.yr=String(Y0+i);render()}}));
+   const mt=D[k].mt.filter((_,i)=>i%12===m);tl='mēneša vidējā t';tval=fmt(mt.reduce((s,x)=>s+x,0)/mt.length,1)+' °C';
+   note='Stabiņi — šis mēnesis katrā gadā 2016–2025. Noklikšķiniet uz gada, lai to atvērtu.';
+  }else{const y=+S.yr;const a=monthAgg(k,y,m);tot=a.w;hrs=a.h;tmin=a.days?a.t:null;per=`${MON[m]} ${y}`;
+   const n=dim(y,m);for(let j=1;j<=n;j++){const z=D[k].days.get(idx(y,m,j));items.push({val:z?kwh(z.w):0,t:D[k].td?D[k].td[idx(y,m,j)]:null,lab:String(j),sel:false,tip:`${j}. ${MS[m]}: ${z?fk(kwh(z.w))+' kWh, '+z.h+' h, min '+z.t+' °C':'0 kWh'}${D[k].td?', vid. '+D[k].td[idx(y,m,j)]+' °C':''}`,go:()=>{S.mode='day';S.date=`${y}-${String(m+1).padStart(2,'0')}-${String(j).padStart(2,'0')}`;render()}});}
+   tl='mēneša vidējā t';tval=fmt(D[k].mt[(y-Y0)*12+m],1)+' °C';note=`Patēriņš pa dienām. Mēneša zemākā temperatūra: ${tmin==null?'virs −5':tmin} °C. Noklikšķiniet uz dienas, lai redzētu sīkāk.`;}
+ }else{
+  if(S.yr==='avg'){const ms=Array(12).fill(0);let h=0,t=99;for(let y=Y0;y<=Y1;y++){for(let m=0;m<12;m++)ms[m]+=monthAgg(k,y,m).w;const a=yearAgg(k,y);h+=a.h;if(a.t<t)t=a.t;}
+   tot=ms.reduce((s,x)=>s+x,0)/NY;hrs=h/NY;tmin=t;per='Gads, vidēji 2016–2025';
+   items=ms.map((w,m)=>{const tm=D[k].mt.filter((_,j)=>j%12===m).reduce((a,b)=>a+b,0)/NY;return{val:kwh(w/NY),t:tm,lab:MS[m],sel:false,tip:`${MON[m]}: ${fk(kwh(w/NY))} kWh, vid. ${fmt(tm,1)} °C`,go:()=>{S.mode='month';S.mon=m;render()}}});tl='min. t 10 gados';
+  }else{const y=+S.yr;const a=yearAgg(k,y);tot=a.w;hrs=a.h;tmin=a.days?a.t:null;per=`${y}. gads`;
+   items=MON.map((_,m)=>{const b=monthAgg(k,y,m);return{val:kwh(b.w),t:D[k].mt[(y-Y0)*12+m],lab:MS[m],sel:false,tip:`${MON[m]} ${y}: ${fk(kwh(b.w))} kWh, ${b.h} h, vid. ${fmt(D[k].mt[(y-Y0)*12+m],1)} °C`,go:()=>{S.mode='month';S.mon=m;render()}}});}
+  tval=tmin==null?'> −5 °C':fmt(tmin)+' °C';note='Patēriņš pa mēnešiem. Noklikšķiniet uz mēneša, lai atvērtu to pa dienām.';
+ }
+ const e=kwh(tot);$('per').textContent=per;$('kwh').innerHTML=esc(fk(e))+'<small>kWh</small>';
+ $('eur').textContent=fmt(e*S.pr,2)+' €';$('hrs').textContent=fmt(hrs,Number.isInteger(hrs)?0:0);
+ $('pk').textContent=tmin==null?'0 kW':fmt(peak(tmin),2)+' kW';$('tmn').textContent=tval;$('tlab').textContent=tl;
+ const TT=S.ch==='t';const unitX=S.mode==='day'?'stundā':S.mode==='month'&&S.yr!=='avg'?'dienā':'mēnesī';
+ $('chT').textContent=TT?(S.mode==='day'?'Āra temperatūra pa stundām':S.mode==='month'&&S.yr!=='avg'?'Diennakts vidējā temperatūra':'Mēneša vidējā temperatūra'):'Priekšsildīšanas patēriņš '+unitX;
+ document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===S.ch));
+ if(items.length)chart($('chart'),items,{t:TT,ylab:TT?'°C':'kWh'});else $('chart').innerHTML='';
+ $('cnote').textContent=note;
+ const box=$('cmpBox');box.hidden=!S.cmp;
+ if(S.cmp){let rg=[];
+  if(S.mode==='day'){const [y,m,d]=S.date.split('-').map(Number);const i=idx(y,m-1,d);rg=[[i,i]];}
+  else if(S.mode==='month'){const m=+S.mon;const ys2=S.yr==='avg'?Array.from({length:NY},(_,j)=>Y0+j):[+S.yr];rg=ys2.map(y=>[idx(y,m,1),idx(y,m,dim(y,m))]);}
+  else{const ys2=S.yr==='avg'?Array.from({length:NY},(_,j)=>Y0+j):[+S.yr];rg=ys2.map(y=>[idx(y,0,1),idx(y,11,31)]);}
+  const c=cmpRange(k,rg);
+  if(c){const hp=c.pl/S.cop,hr=c.rl/S.cop;const ep2=c.pe+hp,er2=c.me-c.fm+hr;const cp2=ep2*S.pr,cr2=er2*S.pr;const dif=cp2-cr2;
+   const win=Math.abs(dif)<0.005?'Praktiski nav atšķirības':dif>0?`Izdevīgāks ir <b>rotācijas</b> — par ${esc(fmt(dif,2))} € (${esc(fk(ep2-er2))} kWh)`:`Izdevīgāks ir <b>plākšņu</b> — par ${esc(fmt(-dif,2))} € (${esc(fk(er2-ep2))} kWh)`;
+   box.innerHTML=`<div class="cmp"><div class="verd">${win} šajā periodā</div><div class="scroll"><table><thead><tr><th></th><th>Plākšņu<br>+ priekšsildīšana</th><th>Rotācijas</th></tr></thead><tbody>
+<tr><td>Priekšsildīšana / rotora motors</td><td>${esc(fk(c.pe))} kWh</td><td>${esc(fk(c.me-c.fm))} kWh</td></tr>
+<tr><td>Gaisa piesildīšana, siltums</td><td>${esc(fk(c.pl))} kWh</td><td>${esc(fk(c.rl))} kWh</td></tr>
+<tr><td>Elektrība piesildīšanai (COP ${esc(fmt(S.cop,1))})</td><td>${esc(fk(hp))} kWh</td><td>${esc(fk(hr))} kWh</td></tr>
+<tr class="tot"><td>Kopā elektrība</td><td>${esc(fk(ep2))} kWh · ${esc(fmt(cp2,2))} €</td><td>${esc(fk(er2))} kWh · ${esc((cr2<0?"−":"")+fmt(Math.abs(cr2),2))} €</td></tr>
+</tbody></table></div></div>`;}
+ }
+ /* по годам */
+ const ys=[];for(let y=Y0;y<=Y1;y++){const a=yearAgg(k,y);ys.push({y,e:kwh(a.w),h:a.h,t:a.t});}
+ const avg=ys.reduce((s,x)=>s+x.e,0)/NY;const mxY=ys.reduce((a,b)=>b.e>a.e?b:a);const mnY=ys.reduce((a,b)=>b.e<a.e?b:a);
+ $('yh').textContent=`${cn}: no ${fk(mnY.e)} līdz ${fk(mxY.e)} kWh gadā`;
+ $('ys').textContent=`Pie ${fmt(S.v)} m³/h. Vidēji ${fk(avg)} kWh (${fmt(avg*S.pr,2)} €) gadā; priekšsildīšanai aukstākā ziema — ${mxY.y}., maigākā — ${mnY.y}.`;
+ chart($('ychart'),ys.map(x=>({val:x.e,lab:String(x.y).slice(2),sel:String(x.y)===S.yr,tip:`${x.y}: ${fk(x.e)} kWh, ${x.h} h`,go:()=>{S.mode='year';S.yr=String(x.y);render()}})),{ylab:'kWh/gadā'});
+ /* города */
+ const rows=keys.map(c=>{let w=0,h=0,t=99,mx=0;for(let y=Y0;y<=Y1;y++){const a=yearAgg(c,y);w+=a.w;h+=a.h;if(a.t<t)t=a.t;if(a.w>mx)mx=a.w;}return{c,e:kwh(w/NY),mx:kwh(mx),h:h/NY,p:peak(t)}}).sort((a,b)=>a.e-b.e);
+ $('cs').textContent=`Pie ${fmt(S.v)} m³/h, dati 2016–2025. Maks. — jauda aukstākajā stundā 10 gadu laikā.`;
+ $('tb').innerHTML=rows.map(r=>`<tr data-c="${r.c}" class="${r.c===k?'on':''}"><td>${NAMES[r.c]}</td><td>${fk(r.e)}</td><td>${fk(r.mx)}</td><td>${fmt(r.h)}</td><td>${fmt(r.p,2)}</td></tr>`).join('');
+}
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{S.ch=b.dataset.c;render()}));
+$('tb').addEventListener('click',e=>{const tr=e.target.closest('tr');if(tr){S.city=tr.dataset.c;render();scrollTo({top:0,behavior:'smooth'})}});
+const setV=x=>{x=Math.round(+x);if(x>0&&x<=10000){S.v=x;render()}};
+$('v').addEventListener('input',e=>setV(e.target.value));$('vr').addEventListener('input',e=>setV(e.target.value));
+$('city').addEventListener('change',e=>{S.city=e.target.value;render()});
+$('date').addEventListener('change',e=>{if(e.target.value>='2016-01-01'&&e.target.value<='2025-12-31'){S.date=e.target.value;render()}});
+$('mon').addEventListener('change',e=>{S.mon=+e.target.value;render()});
+$('yr').addEventListener('change',e=>{S.yr=e.target.value;render()});
+$('cmp').addEventListener('change',e=>{S.cmp=e.target.checked;render()});
+for(const f of ['ep','er','mw','ti','cop']){$(f).addEventListener('input',e=>{const x=parseFloat(String(e.target.value).replace(',','.'));if(isFinite(x)&&x>=0&&(f!=='ep'&&f!=='er'||x<100)&&(f!=='cop'||x>0)){S[f]=x;render()}})}
+$('rm').addEventListener('change',e=>{S.rm=e.target.value;render()});
+$('pr').addEventListener('input',e=>{const p=parseFloat(String(e.target.value).replace(',','.'));if(p>=0){S.pr=p;render()}});
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{S.mode=b.dataset.m;if(S.mode==='day'&&S.yr!=='avg'){const m=String(+S.mon+1).padStart(2,'0');if(!S.date.startsWith(S.yr))S.date=`${S.yr}-${m}-15`;}render()}));
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(render,150)});
+if(!D[S.city])S.city='riga';
+$('frm').addEventListener('submit',e=>e.preventDefault());
+render();
+}
+</script>
+</body>
+</html>
