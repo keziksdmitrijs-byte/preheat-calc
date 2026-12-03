@@ -135,6 +135,7 @@ fieldset{border:1px solid #3d6f92;border-radius:10px;padding:14px 14px 0;margin:
 <p>Maksimālā jauda tiek rēķināta pēc dienas zemākās stundas temperatūras. Sildītāja izvēlei skatiet 10 gadu maksimumu tabulā un pievienojiet 10–20 % rezervi.</p>
 <p><b>Salīdzinājums ar rotācijas rekuperatoru.</b> Rotācijas rekuperatoram priekšsildīšana nav vajadzīga, bet tā motors patērē norādīto jaudu (pēc noklusējuma 15 W) — visu gadu vai tikai apkures sezonā. Abām iekārtām tiek aprēķināts siltums, kas apkures sistēmai jāpievada, lai uzsildītu pieplūdes gaisu: <code>Q = L × ρ × c × (1 − efektivitāte) × (t mājā − t ieejā)</code> pēc diennakts vidējās temperatūras dienās, kad tā ir zem 12 °C. Plākšņu rekuperatorā ieplūst jau līdz −5 °C uzsildīts gaiss. Siltums tiek pārrēķināts elektrībā, izmantojot apkures COP. Ventilatori abām iekārtām ir vienādi un salīdzinājumā netiek ņemti vērā. Rotora mitruma atgūšana netiek ņemta vērā.</p>
 <p><b>Free cooling.</b> Ja izvēlēts režīms „visu gadu + free cooling”, rotācijas rekuperatora rotors apstājas nakts stundās (22:00–07:00), kad āra temperatūra ir no 15 līdz 18 °C (pēc faktiskajām stundas temperatūrām). Šīs stundas tiek atņemtas no rotora motora darba laika, tāpēc samazinās tikai rotora motora patēriņš.</p>
+<p id="chk"></p>
 <p>Dati: gaisa temperatūra 2 m augstumā katru stundu, Open-Meteo vēsturisko laikapstākļu arhīvs (archive-api.open-meteo.com, „best match”: ECMWF IFS ~9 km no 2017. g., ERA5 ~25 km un ERA5-Land ~11 km; avots — ECMWF / Copernicus Climate Change Service), pilsētas centra koordinātas, laika josla Europe/Riga, 01.01.2016.–31.12.2025. Faktiskā temperatūra pie konkrētas mājas var atšķirties par 1–2 °C (ieplakas, mežs, pilsēta).</p>
 </div></section>
 
@@ -158,6 +159,7 @@ for(const line of (window.PH_RAW||'').split('\n')){
 }
 {const A=window.PH_DAILY_A||'';for(const line of (window.PH_DAILY||'').split('\n')){const [k,s2]=line.split('|');if(D[k]&&s2){const a=new Int8Array(s2.length);for(let i=0;i<s2.length;i++)a[i]=A.indexOf(s2[i])-40;D[k].td=a;}}}
 for(const line of (window.PH_COOL||'').split('\n')){const [k,t,s2]=line.split('|');if(!D[k]||!s2)continue;const a=[];const re=/\(([0-9a-z]+)\)|([1-9])/g;let m;while(m=re.exec(s2)){if(m[1]){for(let i=parseInt(m[1],36);i>0;i--)a.push(0)}else a.push(+m[2])}D[k].fc=Uint8Array.from(a);D[k].fct=+t;}
+const CO={riga:[56.95,24.11],daugavpils:[55.87,26.54],liepaja:[56.51,21.01],ventspils:[57.39,21.56],jelgava:[56.65,23.72],valmiera:[57.54,25.43],rezekne:[56.51,27.33],jekabpils:[56.50,25.87],kuldiga:[56.97,21.97],gulbene:[57.18,26.75],aluksne:[57.42,27.05],madona:[56.85,26.22]};
 const HK=['riga','daugavpils','liepaja','ventspils','jelgava','valmiera','rezekne','jekabpils','kuldiga','gulbene','aluksne','madona'],HN=87672;let HR=null,HRerr=false;
 fetch('hourly.txt').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{const bs=atob(t.trim());const u=new Uint8Array(bs.length);for(let i=0;i<bs.length;i++)u[i]=bs.charCodeAt(i);HR=u;render()}).catch(()=>{HRerr=true;render()});
 const hT=(k,i,h)=>HR[HK.indexOf(k)*HN+i*24+h]/2-50;
@@ -186,6 +188,12 @@ function monthAgg(k,y,m){return agg(k,idx(y,m,1),idx(y,m,dim(y,m)));}
 const fmt=(x,d=0)=>x.toLocaleString('lv-LV',{minimumFractionDigits:d,maximumFractionDigits:d});
 const fk=x=>{const v=Math.abs(x);return (x<0?'−':'')+(v<10?fmt(v,2):v<100?fmt(v,1):fmt(v,0))};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function chk(k){const [la,lo]=CO[k];let a,b,what,daily=false;
+ if(S.mode==='day'){a=b=S.date;what=S.date.split('-').reverse().join('.')+'.';}
+ else if(S.mode==='month'){const m=+S.mon;const y=S.yr==='avg'?Y1:+S.yr;a=`${y}-${String(m+1).padStart(2,'0')}-01`;b=`${y}-${String(m+1).padStart(2,'0')}-${dim(y,m)}`;what=`${MON[m]} ${y}`;}
+ else{const y=S.yr==='avg'?null:+S.yr;a=y?`${y}-01-01`:`${Y0}-01-01`;b=y?`${y}-12-31`:`${Y1}-12-31`;what=y?`${y}. gads`:`${Y0}–${Y1}`;daily=true;}
+ const q=`latitude=${la}&longitude=${lo}&start_date=${a}&end_date=${b}&${daily?'daily=temperature_2m_mean,temperature_2m_min':'hourly=temperature_2m'}&timezone=Europe%2FRiga`;
+ $('chk').innerHTML=`<b>Datu pārbaude.</b> Šī perioda (${esc(NAMES[k])}, ${esc(what)}) temperatūras var pārbaudīt Open-Meteo: <a href="https://open-meteo.com/en/docs/historical-weather-api?${q}" target="_blank" rel="noopener">grafiks un tabula</a> · <a href="https://archive-api.open-meteo.com/v1/archive?${q}" target="_blank" rel="noopener">neapstrādāti dati (JSON)</a>. Salīdzinājumam — LVĢMC novērojumi: <a href="https://data.stat.gov.lv/pxweb/lv/OSP_PUB/START__ENV__GP__GPL/GPL010m" target="_blank" rel="noopener">CSP tabula GPL010m</a> (rindā „Actual” — faktiskā mēneša vidējā, „Normal” — klimatiskā norma). Modeļa un stacijas starpība parasti ir dažas desmitdaļas grāda līdz 1–2 °C.`;}
 function chart(el,items,o={}){
  const W=el.clientWidth||600,H=el.clientHeight||250,T=o.t,vals=items.map(i=>T?i.t:i.val).map(v=>v==null||isNaN(v)?0:v);
  let lo=Math.min(0,...vals),hi=Math.max(0,...vals);if(T){lo=Math.min(lo,-6);}if(hi-lo<1e-9)hi=lo+1;
@@ -253,6 +261,7 @@ function render(){
  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===S.ch));
  if(items.length)chart($('chart'),items,{t:TT,ylab:TT?'°C':'kWh'});else $('chart').innerHTML='';
  $('cnote').textContent=note;
+ chk(k);
  const box=$('cmpBox');box.hidden=!S.cmp;
  if(S.cmp){let rg=[];
   if(S.mode==='day'){const [y,m,d]=S.date.split('-').map(Number);const i=idx(y,m-1,d);rg=[[i,i]];}
